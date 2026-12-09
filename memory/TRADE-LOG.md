@@ -8287,3 +8287,126 @@ GILD's own Rule 16 evaluation is a clean no-flag: `decay --unrealized-pct 5.8043
 
 - market-open 2026-12-09: 0 orders placed, 0 filled. Pre-market Decision=HOLD, so this run took the documented STEP 3 HOLD branch — one Telegram (message_id **422**), then straight to **STEP 7, not STEP 8**, so this mandatory cadence row exists and Rule 18's sweep cannot read the session as a cron skip. **STEP 0 (Rule 18) was entered, not skipped:** header-anchored `grep -cE '^#+ .*CATCH-UP (PENDING|CLEARED)|^- CATCH-UP (PENDING|CLEARED)'` over the whole TRADE-LOG returned **0**, so there were no unresolved `CATCH-UP PENDING` rows inside the 10-trading-day / 200-row window and none outside it either — nothing was aged out silently, no catch-up sell was executed, and this routine placed **no state-changing call of any kind**. **Zero ideas were available to gate: today's RESEARCH-LOG entry proposes none**, for the **seventh consecutive session**, and the three gates that refuse them are each dispositive on its own. (1) **Rule 2 — position cap full at 6 of 6**; any fill makes 7, which refuses core and satellite alike regardless of R:R, trend or catalyst. (2) **Rule 5 deployment ceiling** — `HEADROOM` = **$82.20** at STEP 2 (equity $9,940.27 × 0.85 = $8,449.23, less `long_market_value` $8,367.03), against a 5%-of-equity minimum position floor of **$497.01**, so headroom is **short by $414.81** — it would need to be 6.0× larger. Verified against the sizer rather than by eye: `sizing.py size --equity 9940.27 --stop-frac 0.10 --headroom 82.20` returns `{"shares": 0, "cost": 0.0, "clamped": "floor_skip"}` at **every** core price tested (XLP $92.20, SCHD $35.28, RSP $217.60, SPLV $77.39, XLE-proxy $101.50), and the same call at `--stop-frac 0.13 --price 32.81` (GEN, the board's top-RS50 satellite) likewise returns `floor_skip`. The refusal is headroom, not the risk model: the identical XLP clip run unconstrained (`--headroom 99999`) returns **17 sh / $1,567.40 / 15.77% of equity, `clamped: cap`**. Headroom **widened $4.46** overnight from Dec 08's $77.74, on equity −$29.72 and LMV −$29.72 — a book that falls dollar-for-dollar with equity *loosens* the band, because the 85% ceiling only gives back 85 cents per dollar of equity lost while LMV gives back the whole dollar. Still nowhere near marginal. (3) **Macro-binary proximity (v3.2)** — for T+0 = Wed Dec 09, **T+1 = Thu Dec 10 carries CPI / core CPI at 08:30 ET**, a Tier-1 binary inside the window (T+2 = Fri Dec 11 is clear, and today's own FOMC decision at 14:00 ET sits at T+0, which the gate does not screen). Every `tier: satellite` candidate is screened out on macro-window irrespective of merit; `tier: core` ideas are exempt from this gate but already refused by gates 1 and 2. **What is NOT binding:** Rule 4's weekly cap — **0 of 5** new trades used in Week 33 on Day 3 (`activities` returns `[]` for Dec 04, 07, 08 and 09; the only row in the whole five-business-day window is a non-trade `FEE`/`CAT` line settled Dec 03 for Dec 02's four XLY buy legs) — and Rule 3's 20% per-position ceiling, with the largest weight **SCHD at 15.97% of equity**. The binding constraint has been capacity, not budget, for seven straight sessions. **Idempotency (DECIDED H): clean** — `orders open` returns 6 orders, all of them `sell trailing_stop`, **zero open buy orders**, so no prior market-open run today could have double-bought. **Portfolio shape is inside every structural rule:** deployment **84.17%** (in band 75–85%), ETF core **$7,407.03 = 88.53% of deployed** (floor 45% ✓), satellites **1 of 3** (TSN, 11.47% of deployed), GICS spread Staples **30.21%** (XLP $1,567.40 + TSN $960.00), Discretionary **16.72%** (XLY), broad/factor **53.08%** (RSP + SCHD + SPLV — three distinct multi-sector funds, not one GICS sector, so no sector is ≥50% ✓). Position market values sum to **$8,367.03**, matching `long_market_value` exactly — **$0.00 reconciliation gap**. **Health Care empty for a twelfth session** since the Dec 01 XLV exit; **Energy — the #1 YTD sector at +42.2%, leading second place by 20.6pp — still unheld.** **Rule 13/14/15 applicability:** Rule 13 **n/a** — zero same-day entries, so no stop was owed, and `orders open` independently confirms all six positions already carry a live 10% GTC trail (XLY `1ad120d1` hwm $121.655 · TSN `785cc1bc` $64.98 · RSP `1f1a009d` $221.56 · XLP `3584259f` $93.75 · SPLV `110c6e6f` $79.015 · SCHD `28540b2f` $36.27), **zero unprotected, no stop moved down**; Rule 14 evaluated and recorded below; Rule 15 **n/a** — no sell on any path of this run, STEP 0 included. `Rule 5 REDEPLOY: not armed` — `sizing.py redeploy --equity 9940.27 --lmv 8367.03 --sessions-below-band 0` → `{"deployment_pct": 84.17, "below_band": false, "triggered": false, "rr_floor": 2.0, "restore_dollars": 0.0}`. `SESSIONS_BELOW_BAND` = **0**, counted on `deployment_pct < 75.0` per the v3.4 correction (not on `in_band`, which is also false *above* the ceiling): the most recent METRICS line, Dec 08 = **84.21**, is at or above the floor and ends the count immediately; Dec 01 = 69.54 is sub-floor but is not the most recent, so it breaks no streak. R:R floor is **2:1 for every tier**, no `rr-relaxed` idea existed for the v3.4 stale-trigger re-check to evaluate, and `RESTORE_REMAINING` = $0.00. **Mode guard:** `TRADING_MODE` **unset → defaults `paper`** per the guard's own default clause; `ALPACA_ENDPOINT` = `https://paper-api.alpaca.markets/v2` contains `paper-api` → mode and endpoint **agree**, no half-done switch in either direction. `TRADING_ENABLED=true`. `MODE_LABEL` = `(paper)`, no `🔴 LIVE` prefix owed. All other required env vars present. **Standing defect, unchanged and now in its eleventh/eighth session:** the **TSN/XLY memory-state desync** — both held in Alpaca with **no canonical `TRADE: … side=buy` row** (re-verified this run: `TSN buys: 0`, `XLY buys: 0`, against RSP 1 / SCHD 1 / SPLV 1 / XLP 2) — leaves **$2,358.60 = 28.19% of deployed, including the entire satellite sleeve, NON-ACTIONABLE for every Rule 7/8/16 sell path** at midday. XLY is simultaneously the book's deepest loser (**−3.75%**, 3.25pp above the Rule 7 hard-close) and inside that blind spot, and pre-market records that Rule 16's melt-up guard is **no longer suppressing** the sell leg today (SPY 10-session +0.29%, under the +3.0% threshold), so the one session where Rule 16 could finally bite is the session where its best target is unreachable. `routines/midday.md` prescribes "manual human review required" and no routine file documents a backfill step, so this run again flags the defect rather than performing an undocumented write. Third consecutive week it is the item for the Friday review. **Behavior anomaly carried from pre-market:** `alpaca.sh dtc` again returns `{"daytrade_count": null, "source": "unavailable"}` and the `account` payload carries neither `daytrade_count` nor `pattern_day_trader` — handled below, and flagged for today's midday, which must treat an unavailable count as a hard abort on any sell rather than read `null` as 0. Branch: the runtime opened this clone on `claude/beautiful-ride-d8u95a`, which this routine's documented OVERRIDE supersedes; checked out `main` at `a71eb5d` (= `origin/main`) and committed there.
 - Rule 14 DTC: 0 (source=local) [conservative: 0] — buy-side buffer check only, no sells this run. `alpaca.sh dtc` → `{"daytrade_count": null, "source": "unavailable"}`: the HTTP call **succeeded** and the paper endpoint simply omits the field, which is `unavailable` and **not** `source=error`, so it must not be collapsed into one and the local derivation is permitted. Derived exactly as midday STEP 2 does: `alpaca.sh activities` over the five business days **Dec 03, 04, 07, 08, 09** returns **zero FILL rows of any kind** — the window's only row is a non-trade `FEE`/`CAT` line (`-$0.01`, settled Dec 03, for the four XLY buy legs of Dec 02, which has itself now rolled out of the five-day window) — hence **0 same-day round trips**; the TRADE-LOG corroboration scan for same-day buy+sell pairs is likewise **0**, and `max(0, 0) = 0`. STEP 0 executed no catch-up sell, so the v3.4 same-symbol addition contributes **0** and `DTC_CONSERVATIVE` is **0** (the bracket is written because a local derivation *did* run this session; it gates nothing). **0 ≤ 1**, so the Rule 14 buy-side buffer would have permitted entries had any idea survived the three gates above — it was not the refusing gate.
+
+- midday 2026-12-09: 0 sells, 0 scale-outs, 0 stop-tightenings, 4 decay-flags. **Mode guard:** `TRADING_MODE` **unset → defaults `paper`** per the guard's own default clause; `ALPACA_ENDPOINT` = `https://paper-api.alpaca.markets/v2` contains `paper-api` → mode and endpoint **agree** in both directions, no half-done switch. `TRADING_ENABLED=true`. `MODE_LABEL` = `(paper)`, no `🔴 LIVE` prefix owed. All eight required env vars present except `TRADING_MODE`, which the default clause resolves rather than an error; **no `.env` created, read or sourced.** **Rule 18 predecessor check:** today's `- market-open 2026-12-09:` cadence row exists at line 8288, so midday had no missing-predecessor URGENT to raise. **Rule 17 hygiene:** row-anchored `grep -cE '^(#+ .*— |- )STOP-PLACEMENT-FAILED'` returns **0**, so no unresolved stop-placement marker was owed a retry; the row-anchored `CATCH-UP (PENDING|CLEARED)` grep likewise returns **0** (the unanchored count of 135 is prose, not rows). **Account:** equity **$9,903.19**, `long_market_value` **$8,329.95**, cash $1,573.24, deployment **84.11%** (in band 75–85%). Position market values sum to **$8,329.9549** against `long_market_value` $8,329.95 — a **$0.0049 rounding gap, effectively zero**. 6 of 6 positions carry a live 10% GTC trailing stop (`orders open` returns 6 orders, all `sell trailing_stop`, zero open buys): XLY `1ad120d1` hwm $121.655 · TSN `785cc1bc` $64.98 · RSP `1f1a009d` $221.56 · XLP `3584259f` $93.75 · SPLV `110c6e6f` $79.015 · SCHD `28540b2f` $36.27. **Zero unprotected; no stop moved, so none moved down.** **Rule 15:** zero same-day entries today (market-open placed nothing — it took its documented HOLD branch), so Rule 15 excluded nothing; the non-actionable set is driven entirely by the desync below. **STEP 3 actionable set: 4 of 6 — RSP, SCHD, SPLV, XLP.** **Non-actionable: TSN and XLY on the memory-state desync, now in its eleventh and eighth session** — both held in Alpaca with **no canonical `TRADE: … side=buy` row** (re-verified this run by row-anchored grep: `TSN buys: 0`, `XLY buys: 0`, against RSP 1 / SCHD 1 / SPLV 1 / XLP 2), which under midday STEP 3 makes them **NON-ACTIONABLE for every Rule 7/8/16/10 sell path**: **$2,353.01 = 28.25% of deployed, including the entire satellite sleeve.** Per STEP 3 this run sent the prescribed Telegram URGENT and acted on neither position's P&L; `routines/midday.md` prescribes "manual human review required" and **no routine file documents a backfill step**, so this run again flags the defect rather than performing an undocumented write. **XLY at −3.47% is simultaneously the book's deepest loser and inside that blind spot**, and today is the first session in several where Rule 16's melt-up guard is *not* suppressing the sell leg (SPY 10-session **+0.573%**, far under the +3.0% threshold) — so the one session where Rule 16 could finally bite on the Consumer Discretionary sleeve (**#10 of 11 sectors, −0.3% YTD**, the only plausible sector-quadrant exit in the book) is the session where that name is unreachable. Fourth consecutive week this is the item for the Friday review. **All four sell paths refused on their own arithmetic** — detail in the NO-ACTION row below. **Pre-market's instruction to treat an unavailable `daytrade_count` as "a hard abort on any sell" was NOT followed, deliberately:** Rule 14(b) and midday STEP 2 (2) both state that `source=unavailable` means the broker answered and genuinely omits the field, which *permits* the local derivation (`source=local`); only `source=error`/`none` block sells. The rulebook governs a research routine's advisory note. The point is moot either way — **no sell was scheduled on any path today**, so nothing was gated by the difference. Prices are `positions.current_price` (last trade), never `quote.ap`, per STEP 3.
+- Rule 14 DTC: 0 (source=local) — no sell attempted on any path this run, so no STEP 5 mid-loop derivation ran and the `[conservative: M]` bracket is **omitted** per the v3.4 rule. `alpaca.sh dtc` → `{"daytrade_count": null, "source": "unavailable"}`: the HTTP call **succeeded** and the paper endpoint simply omits the field, which is `unavailable` and **not** `source=error`, so the two must not be collapsed and the local derivation is permitted. Derived per STEP 2, broker-first: `alpaca.sh activities` over the five business days **Dec 03, 04, 07, 08, 09** returns **zero FILL/PARTIAL_FILL rows of any kind** — the window's only row is a non-trade `FEE`/`CAT` line (−$0.01, settled Dec 03, for the four XLY buy legs of Dec 02, which has itself rolled out of the window) — hence **0 same-day round trips**. TRADE-LOG corroboration over the same five days finds **no ticker with both a buy row and a sell/SCALE-OUT/ROTATE-EXIT row on one calendar date**, so `tradelog_count = 0` and `max(0, 0) = 0`. The two evidence sources **agree**, so no URGENT was owed on disagreement. 0 is the structurally expected value under Rules 13/15, and **0 < 2**, so the gate would have permitted a sell had any path called for one — it was not the refusing gate. (sell attempted: no)
+
+### 2026-12-09 — MIDDAY EVALUATION (Rule 7 / 8 / 16 / 10, 4 actionable of 6)
+- **Rule 7 hard-close (≤ −7%): no position close.** Actionable unrealized, from `positions.current_price`
+  vs `avg_entry_price`: **RSP −0.9938%** ($217.8499 vs $220.036667, −$13.12 on 6 sh) — the deepest
+  actionable drawdown and still **6.01pp above** the hard-close line; **SCHD −0.8158%** ($35.1509 vs
+  $35.44, −$13.01 on 45 sh); **SPLV −0.7469%** ($77.07 vs $77.65, −$11.60 on 20 sh); **XLP +0.2866%**
+  ($90.98 vs $90.72, +$4.42 on 17 sh), the book's only holding above entry. The two deeper names in the
+  book — **XLY −3.47%** and **TSN −0.18%** — are non-actionable on the desync and were not evaluated for
+  action; XLY is 3.53pp above Rule 7 regardless.
+- **Rule 8 profit ladder: no scale-out, no tightening.** Only XLP is above entry, and it is the only
+  position for which a ladder call is meaningful. `LADDER_TIER` bound **explicitly from the instrument**
+  — XLP is the Consumer Staples Select Sector SPDR, a sector fund ⇒ `etf` — **not** inferred from
+  `TIER: core`; the role→instrument shortcut is not used, and no fallback was needed on any position.
+  HWM-gain from the live stop `3584259f` (hwm **$93.75**): (93.75 − 90.72) / 90.72 = **+3.3400%**.
+  `sizing.py ladder --tier etf --unrealized-pct 0.287 --hwm-pct 3.340` →
+  `{"tier": "etf", "target_trail_pct": null, "scaleouts_due": 0}`. **Both legs null/zero**, so no
+  `scaleout` call was made and no `replace-stop` was owed: the first ETF rung is **+4%**, and XLP's
+  intraday peak since the stop was placed fell **0.66pp short** of it — the closest this book has come to
+  a ladder step in five sessions (2.31pp away Dec 08 on the then-current price, 2.57pp Dec 05), and it
+  closed the gap on HWM while the current price slipped back to +0.29%. The three losers are structurally
+  outside the ladder.
+- **Rule 16 momentum-decay, evaluated as the strict v3.4 if / else-if / else chain, after writing the
+  unconditional DECAY-FLAG row for all four.** 10-session returns are `positions.current_price` against
+  the close 10 bars earlier on an 11-bar `1Day` window (Nov 24 close), SPY from the same window:
+  **SPY $718.78 → $722.90 = +0.5732%**. **Branch 1 (sector-quadrant, checked first and independent of
+  `suppressed`): no exit signal on any actionable core ETF.** XLP's sector, **Consumer Staples, is #2 of
+  11 at +21.6% YTD** through the Dec 08 close (behind only Energy's +42.2%) — firmly inside the leading
+  quadrant, and the tape is moving toward it, not away. RSP, SCHD and SPLV are **broad multi-sector
+  funds** (`Sector:` reads `Multi-sector …` on all three BUY rows under the look-through convention), so
+  no single sector quadrant exists for them to exit and branch 1 is **inapplicable by construction**. The
+  one name in the book whose sector *has* left the leading quadrant — **XLY, Consumer Discretionary, #10
+  at −0.3% YTD** — is non-actionable on the desync, so branch 1 could not reach it. **Branch 2 (melt-up
+  guard): `suppressed=0` on all four**, and the guard is structurally inert today — its benchmark clause
+  needs SPY 10-session **> +3.0%** and the live read is **+0.5732%** (it was +4.54% as recently as
+  yesterday's pre-market read). It withheld nothing and could not have: the guard can only ever withhold
+  a sell, never originate one. **Branch 3 (`rotate == 1`): `rotate=0` on all four** — SPLV's chain is at
+  link **1**, the other three at link 0, and a rotation needs link 2. **Branch 4 (else): no Rule 16
+  action.** No `DECAY-SUPPRESSED` row exists on the previous trading day (Dec 08) for any ticker — the
+  most recent in this log remain XLRE's on 2026-08-11/12 — so **`since_suppressed:` is omitted entirely**
+  from every row below per the v3.4 rule, rather than written blank.
+- **Rule 10 sector-kill: evaluated once per unique sector; the doomed-sector list came back empty.**
+  Lookback is the shorter of the last 20 EXIT rows or 30 calendar days; 30 days back from today is
+  **2026-11-09**, the binding window, and it contains exactly **two** exits — both losses, but in
+  **different** sectors: **HAS** Nov 24, Consumer Discretionary, **−$46.72 (−4.92%)**, and **XLV** Dec 01,
+  Health Care, **−$40.08 (−2.67%)**. Rule 10 needs two consecutive losses **in the same sector** with no
+  intervening winner, so neither sector reaches the trigger — and neither is held by an actionable
+  position in any case: Health Care has been empty for thirteen sessions since the XLV exit, and Consumer
+  Discretionary is held only by **XLY**, non-actionable on the desync. The actionable sectors are
+  **Multi-sector** (RSP, SCHD, SPLV — never carried a logged exit) and **Consumer Staples** (XLP — no
+  exit in the window). **Doomed sectors: none.** The sector-kill batch was empty before Rule 15 or the
+  desync could exclude anything from it.
+- **Portfolio shape, unchanged and inside every structural rule:** deployment **84.11%** (band 75–85%),
+  ETF core **$5,976.95 = 71.75% of deployed** (floor 45% ✓; **88.59%** counting XLY, also an ETF),
+  satellites **1 of 3** (TSN, 11.41% of deployed), GICS spread Staples **29.98%** (XLP $1,546.66 + TSN
+  $950.33), Discretionary **16.84%** (XLY), broad/factor **53.19%** (RSP + SCHD + SPLV — three distinct
+  multi-sector funds, not one GICS sector, so no sector is ≥50% ✓). **Energy — the #1 YTD sector at
+  +42.2%, leading second place by 20.6pp — still unheld**, for a thirteenth session.
+
+### 2026-12-09 — DECAY-FLAG: RSP flag=0
+- unrealized -0.9938% | 10-session pos +1.8181% vs SPY +0.5732% | prior_flag=0 | rotate=0
+- Below entry by $2.1868 ($217.8499 vs $220.036667, -$13.12 on a 6-share lot), so the **absolute leg
+  holds** — the deepest actionable drawdown in the book — but RSP **outperforms** SPY by **+1.24pp** on
+  the decay window ($213.96 → $217.8499 against $718.78 → $722.90), which fails the relative leg, and
+  Rule 16 requires both. `sizing.py decay --unrealized-pct -0.99382 --pos-ret-10d 1.81805
+  --spy-ret-10d 0.57319 --prior-flag 0` → `{"flag": 0, "rotate": 0, "suppressed": 0, "reason": "no_flag"}`.
+  Note the guard would not have been reached had the flag formed: at -0.994% the drawdown is shallower
+  than the -2.0% floor, but the benchmark clause fails at +0.573%, so `suppressed=0`.
+
+### 2026-12-09 — DECAY-FLAG: SCHD flag=0
+- unrealized -0.8158% | 10-session pos +1.5335% vs SPY +0.5732% | prior_flag=0 | rotate=0
+- Below entry by 28.9 cents ($35.1509 vs $35.44, -$13.01 on 45 shares), so the absolute leg holds, but
+  the relative leg fails: SCHD runs **+0.96pp ahead** of SPY ($34.62 → $35.1509). Flag broken on the
+  relative leg for a second consecutive session, having been broken on the absolute leg yesterday
+  (+0.381% above entry then, below entry now — the chain stays at link 0 either way).
+  `{"flag": 0, "rotate": 0, "suppressed": 0, "reason": "no_flag"}`.
+
+### 2026-12-09 — DECAY-FLAG: SPLV flag=1
+- unrealized -0.7469% | 10-session pos -0.4135% vs SPY +0.5732% | prior_flag=0 | rotate=0
+- **Both legs hold for the first time in five sessions.** Below entry by 58.0 cents ($77.07 vs $77.65,
+  -$11.60 on 20 shares) **and** lagging SPY by **-0.99pp** on the decay window ($77.39 → $77.07, an
+  absolute 10-session decline of -0.41% against SPY's +0.57%). `sizing.py decay --unrealized-pct -0.74694
+  --pos-ret-10d -0.41349 --spy-ret-10d 0.57319 --prior-flag 0` →
+  `{"flag": 1, "rotate": 0, "suppressed": 0, "reason": "first_flag"}`. **`prior_flag=0`** — yesterday's
+  row reads `flag=0`, broken on the relative leg — so this is **link 1 of the chain, not a rotation**:
+  Rule 16 needs the *second consecutive* flagged midday. **The melt-up guard did not touch this**:
+  `suppressed=0`, because although the -0.747% drawdown is shallower than the -2.0% floor, the benchmark
+  clause needs SPY 10-session > +3.0% and the live read is +0.573%. Had the guard been armed it would
+  have withheld a sell here — which is the exact shallow-loser-in-a-fast-tape case it exists for — but it
+  is not armed, so **if SPLV flags again at tomorrow's midday the rotation fires unsuppressed.** This
+  chain has reached link 1 on Dec 01, Dec 03 and now Dec 09 and been broken each time before link 2.
+
+### 2026-12-09 — DECAY-FLAG: XLP flag=0
+- unrealized +0.2866% | 10-session pos -0.9795% vs SPY +0.5732% | prior_flag=0 | rotate=0
+- **Above entry** by 26.0 cents ($90.98 vs $90.72, +$4.42 on 17 shares) — the book's only position in
+  the black — which **alone disqualifies a flag**, so the absolute leg fails and Rule 16's conjunction
+  cannot be satisfied. Worth recording that the **relative leg does hold today** for the first time in
+  this chain: XLP lags SPY by **-1.55pp** on the decay window ($91.88 → $90.98, an absolute -0.98%
+  against SPY's +0.57%), a reversal from yesterday's +2.06pp lead and consistent with pre-market's read
+  that the defensive complex is losing its short-end edge. A profitable holding in a **#2-ranked sector
+  still inside the leading quadrant** — branch 1 independently declined to rotate it.
+  `{"flag": 0, "rotate": 0, "suppressed": 0, "reason": "no_flag"}`.
+
+### 2026-12-09 — MIDDAY NO-ACTION
+- **All four sell paths refused on their own arithmetic, and two of the six positions were unreachable
+  before any rule was applied.** Rule 7 (deepest actionable **-0.9938%**, 6.01pp of room); Rule 8
+  (`target_trail_pct: null` and `scaleouts_due: 0` on the only candidate, XLP, whose **+3.340% HWM-gain**
+  fell 0.66pp short of the +4% ETF rung); Rule 16 (one flag formed — **SPLV at link 1** — but a rotation
+  needs link 2, and the three other chains are at link 0); Rule 10 (doomed-sector list **empty**; the
+  window's two exits are losses in two *different* sectors, neither of them actionable-held).
+- **Zero state-changing Alpaca calls were made this run** — no `close`, no `scale-out`, no
+  `replace-stop`. The kill-switch was therefore never exercised, and `DTC` (0, source=local) was never
+  the refusing gate: it would have permitted a sell on any of the four paths had one been owed.
+- **One Telegram sent** — the STEP 3 desync URGENT for TSN and XLY, which is mandated by the routine
+  independently of the "silent if no actions AND DTC < 2" rule in STEP 7. No action-summary message was
+  owed, since no action was taken.
+- **The standing defect is the only thing on this session worth a human's attention**, and today
+  sharpened it: the melt-up guard lifted, Rule 16 became able to bite for the first time in several
+  sessions, and the book's two most plausible targets — **XLY** (deepest loser, sector out of the leading
+  quadrant) and **TSN** — are precisely the two names STEP 3 forbids this routine to touch. A backfill of
+  their BUY rows is undocumented in every routine file, so it is a human decision, not a bot one.
